@@ -16,6 +16,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
+    /* ป้องกันการซูมหน้าจอเวลาแตะปุ่มรัวๆ บนมือถือ */
+    html, body, button, input, textarea, label {
+      touch-action: manipulation;
+    }
     body {
       font-family: 'Itim', cursive, sans-serif;
       background-color: #FFF5F8;
@@ -50,6 +54,15 @@
     .mascot-float {
       animation: float 3s ease-in-out infinite;
     }
+    /* ซ่อนลูกศรขึ้นลงเล็กๆ ในช่องกรอกตัวเลข */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
   </style>
 </head>
 <body class="min-h-screen py-6 px-4">
@@ -64,26 +77,20 @@
       <!-- ตัวการ์ตูน SVG น่ารักๆ -->
       <div class="mascot-float inline-block mb-2">
         <svg width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- หูหมี/กระต่ายพาสเทล -->
           <circle cx="34" cy="30" r="16" fill="#FFB3C6" stroke="#FF7597" stroke-width="4"/>
           <circle cx="34" cy="30" r="8" fill="#FFE5EC"/>
           <circle cx="86" cy="30" r="16" fill="#FFB3C6" stroke="#FF7597" stroke-width="4"/>
           <circle cx="86" cy="30" r="8" fill="#FFE5EC"/>
-          <!-- ใบหน้า -->
           <circle cx="60" cy="64" r="40" fill="#FFF0F3" stroke="#FF7597" stroke-width="4"/>
-          <!-- โบว์บนหัว -->
           <path d="M52 24L40 16V32L52 24Z" fill="#FF4D79"/>
           <path d="M68 24L80 16V32L68 24Z" fill="#FF4D79"/>
           <circle cx="60" cy="24" r="5" fill="#FF8FA3"/>
-          <!-- ตา -->
           <circle cx="45" cy="60" r="5" fill="#5A3A44"/>
           <circle cx="43" cy="58" r="1.8" fill="#FFFFFF"/>
           <circle cx="75" cy="60" r="5" fill="#5A3A44"/>
           <circle cx="73" cy="58" r="1.8" fill="#FFFFFF"/>
-          <!-- แก้มชมพู -->
           <ellipse cx="36" cy="70" rx="7" ry="4" fill="#FF9EBB" opacity="0.7"/>
           <ellipse cx="84" cy="70" rx="7" ry="4" fill="#FF9EBB" opacity="0.7"/>
-          <!-- ปากยิ้ม -->
           <path d="M53 72C53 72 56 77 60 77C64 77 67 72 67 72" stroke="#5A3A44" stroke-width="3.5" stroke-linecap="round"/>
         </svg>
       </div>
@@ -114,10 +121,11 @@
             <p class="text-[#FF4D79] text-lg font-bold">49 บาท / ตัว</p>
           </div>
         </div>
-        <div class="flex items-center gap-2 bg-white px-2 py-1 rounded-full border-2 border-[#FFB3C6]">
-          <button type="button" onclick="updateQty('shirt', -1)" class="w-8 h-8 rounded-full bg-[#FFE5EC] text-[#FF4D79] text-xl font-bold hover:bg-[#FFB3C6] hover:text-white">-</button>
-          <span id="shirt-qty" class="w-7 text-center text-xl font-bold">0</span>
-          <button type="button" onclick="updateQty('shirt', 1)" class="w-8 h-8 rounded-full bg-[#FF7597] text-white text-xl font-bold hover:bg-[#FF4D79]">+</button>
+        <div class="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full border-2 border-[#FFB3C6]">
+          <button type="button" onclick="updateQty('shirt', -1)" class="w-8 h-8 rounded-full bg-[#FFE5EC] text-[#FF4D79] text-xl font-bold hover:bg-[#FFB3C6] hover:text-white select-none">-</button>
+          <input type="number" id="shirt-qty" value="0" min="0" inputmode="numeric" oninput="onManualQtyChange('shirt', this.value)"
+            class="w-12 text-center text-xl font-bold bg-[#FFF8FA] rounded-xl border border-[#FFC2D4] focus:outline-none focus:border-[#FF5C8A]" />
+          <button type="button" onclick="updateQty('shirt', 1)" class="w-8 h-8 rounded-full bg-[#FF7597] text-white text-xl font-bold hover:bg-[#FF4D79] select-none">+</button>
         </div>
       </div>
 
@@ -132,10 +140,11 @@
             <p class="text-[#FF4D79] text-lg font-bold">59 บาท / ตัว</p>
           </div>
         </div>
-        <div class="flex items-center gap-2 bg-white px-2 py-1 rounded-full border-2 border-[#FFB3C6]">
-          <button type="button" onclick="updateQty('dress', -1)" class="w-8 h-8 rounded-full bg-[#FFE5EC] text-[#FF4D79] text-xl font-bold hover:bg-[#FFB3C6] hover:text-white">-</button>
-          <span id="dress-qty" class="w-7 text-center text-xl font-bold">0</span>
-          <button type="button" onclick="updateQty('dress', 1)" class="w-8 h-8 rounded-full bg-[#FF7597] text-white text-xl font-bold hover:bg-[#FF4D79]">+</button>
+        <div class="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full border-2 border-[#FFB3C6]">
+          <button type="button" onclick="updateQty('dress', -1)" class="w-8 h-8 rounded-full bg-[#FFE5EC] text-[#FF4D79] text-xl font-bold hover:bg-[#FFB3C6] hover:text-white select-none">-</button>
+          <input type="number" id="dress-qty" value="0" min="0" inputmode="numeric" oninput="onManualQtyChange('dress', this.value)"
+            class="w-12 text-center text-xl font-bold bg-[#FFF8FA] rounded-xl border border-[#FFC2D4] focus:outline-none focus:border-[#FF5C8A]" />
+          <button type="button" onclick="updateQty('dress', 1)" class="w-8 h-8 rounded-full bg-[#FF7597] text-white text-xl font-bold hover:bg-[#FF4D79] select-none">+</button>
         </div>
       </div>
 
@@ -246,8 +255,8 @@
     // ==========================================
     // ตั้งค่าเชื่อมต่อ SUPABASE และรูป QR ของร้านตรงนี้
     // ==========================================
-    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const SUPABASE_URL = 'https://jeprgzrnhgfrwlubjfck.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_i5hTRb4XxS5gm4jQT4RRaw_28rHNZxe';
     const QR_CODE_IMAGE_URL = 'https://placehold.co/220x220/FFE5EC/FF4D79?text=ใส่รูป+QR+ร้าน+Out2Fit';
     // ==========================================
 
@@ -257,13 +266,34 @@
     const PRICES = { shirt: 49, dress: 59 };
     let quantities = { shirt: 0, dress: 0 };
 
-    function updateQty(item, change) {
-      quantities[item] = Math.max(0, quantities[item] + change);
-      document.getElementById(`${item}-qty`).innerText = quantities[item];
-      
+    // ป้องกันการซูมด้วย 2 นิ้ว (Pinch-to-zoom) บน iOS Safari เพิ่มเติม
+    document.addEventListener('gesturestart', function (e) {
+      e.preventDefault();
+    });
+
+    function recalculateTotal() {
       const total = (quantities.shirt * PRICES.shirt) + (quantities.dress * PRICES.dress);
       document.getElementById('total-amount').innerText = total;
       document.getElementById('total-amount-qr').innerText = total;
+    }
+
+    function updateQty(item, change) {
+      quantities[item] = Math.max(0, (parseInt(quantities[item], 10) || 0) + change);
+      document.getElementById(`${item}-qty`).value = quantities[item];
+      recalculateTotal();
+    }
+
+    function onManualQtyChange(item, rawValue) {
+      if (rawValue === '') {
+        quantities[item] = 0;
+        recalculateTotal();
+        return;
+      }
+      const parsed = parseInt(rawValue, 10);
+      const cleanQty = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+      quantities[item] = cleanQty;
+      document.getElementById(`${item}-qty`).value = cleanQty;
+      recalculateTotal();
     }
 
     function previewSlip(event) {
@@ -324,7 +354,6 @@
       submitBtn.innerText = 'กำลังส่งออเดอร์... รอแป๊บนึงนะคะ ⏳';
 
       try {
-        // 1. บีบอัดรูปสลิปและอัปโหลดขึ้น Supabase Storage (Bucket: slips)
         const compressedBlob = await compressImage(fileInput.files[0]);
         const fileName = `slip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
 
@@ -334,12 +363,10 @@
 
         if (uploadError) throw uploadError;
 
-        // 2. ดึงลิงก์รูปสลิป
         const { data: publicUrlData } = supabaseClient.storage
           .from('slips')
           .getPublicUrl(fileName);
 
-        // 3. บันทึกข้อมูลออเดอร์ลงตาราง orders
         const { error: insertError } = await supabaseClient
           .from('orders')
           .insert([{
@@ -355,7 +382,6 @@
 
         if (insertError) throw insertError;
 
-        // แสดงหน้าต่างสั่งซื้อสำเร็จ
         const modal = document.getElementById('success-modal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
