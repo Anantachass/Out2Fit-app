@@ -1,701 +1,785 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบออกใบสรุปยอดชำระเงิน</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Mali (ฟอนต์ลายมือน่ารักๆ ตรงตามต้นฉบับ) & Prompt -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <!-- html2canvas สำหรับบันทึกรูปภาพใบเสร็จ -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ใบสรุปยอดชำระเงิน</title>
+  <!-- Google Font: Mali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas สำหรับแปลงใบเสร็จเป็นรูปภาพ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    * {
+      font-family: 'Mali', cursive, sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    <style>
-        body {
-            font-family: 'Prompt', sans-serif;
-            background: linear-gradient(135deg, #fdf2f8 0%, #f3e8ff 50%, #eef2ff 100%);
-            min-height: 100vh;
-        }
+    body {
+      background: linear-gradient(135deg, #fdf2f8 0%, #f5f3ff 50%, #eef2ff 100%);
+      min-height: 100vh;
+    }
 
-        /* ฟอนต์หลักของการ์ดใบเสร็จให้เหมือนภาพตัวอย่าง */
-        .receipt-font {
-            font-family: 'Mali', cursive, sans-serif;
-        }
+    /* การ์ดใบเสร็จตามต้นฉบับ */
+    #receipt-card {
+      width: 100%;
+      max-width: 440px;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 12px 35px rgba(236, 72, 153, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+      position: relative;
+    }
 
-        /* การ์ดใบเสร็จ */
-        #receipt-card {
-            background-color: #ffffff;
-            border-radius: 28px;
-            overflow: hidden;
-            box-shadow: 0 20px 40px -15px rgba(217, 38, 120, 0.14), 0 4px 16px -2px rgba(167, 192, 255, 0.18);
-            width: 100%;
-            max-width: 430px;
-            margin: 0 auto;
-            position: relative;
-        }
+    /* แถบไล่สีพาสเทลด้านบนสุด */
+    .top-gradient-bar {
+      height: 11px;
+      width: 100%;
+      background: linear-gradient(90deg, #f9a8d4 0%, #e879f9 35%, #c084fc 68%, #93c5fd 100%);
+    }
 
-        /* แถบไล่สีด้านบนสุดของการ์ด (ชมพูพาสเทล -> ฟ้าอมม่วงลาเวนเดอร์) */
-        .receipt-top-bar {
-            height: 11px;
-            width: 100%;
-            background: linear-gradient(90deg, #f5a9d0 0%, #e5b8f4 50%, #a7c0ff 100%);
-        }
+    /* เส้นประคั่นหัวข้อ */
+    .dashed-divider {
+      border-bottom: 1.5px dashed #f3e8ff;
+    }
 
-        /* กล่องข้อมูลลูกค้าสีชมพูอ่อนละมุน */
-        .customer-box {
-            background-color: #fff8fb;
-            border: 1.5px solid #fce7f3;
-            border-radius: 18px;
-        }
+    /* กล่องข้อมูลลูกค้าสีชมพูอ่อน */
+    .customer-info-box {
+      background-color: #fff8fb;
+      border: 1px solid #fce7f3;
+      border-radius: 20px;
+      box-shadow: 0 3px 10px rgba(244, 114, 182, 0.06);
+    }
 
-        /* กล่องยอดรวมทั้งหมดไล่สีชมพูพาสเทลไปพีชอ่อน */
-        .total-box {
-            background: linear-gradient(90deg, #fce7f3 0%, #fff1eb 100%);
-            border: 1px solid #fbcfe8;
-            border-radius: 18px;
-        }
+    /* กล่องยอดรวมทั้งหมดไล่สีชมพู-พีชอ่อน */
+    .total-summary-box {
+      background: linear-gradient(90deg, #fce7f3 0%, #ffe4e6 55%, #ffedd5 100%);
+      border-radius: 20px;
+    }
 
-        /* เส้นประคั่น */
-        .dashed-divider {
-            border-top: 2px dashed #f5e6ee;
-        }
+    /* ซ่อนลูกศรในช่อง input number */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
 
-        /* เส้นคั่นรายการสินค้า */
-        .item-row-border {
-            border-bottom: 1.5px solid #f9f0f5;
-        }
-        .item-row-border:last-child {
-            border-bottom: none;
-        }
-
-        /* ป้องกันสระภาษาไทยโดนตัดเวลาแปลงเป็นภาพ */
-        #receipt-card * {
-            line-height: 1.55;
-            letter-spacing: 0.01em;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #fdf2f8;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #f9a8d4;
-            border-radius: 9999px;
-        }
-    </style>
+    /* จุดไฟกระพริบสถานะเรียลไทม์ */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .realtime-dot {
+      animation: pulseDot 1.5s infinite ease-in-out;
+    }
+  </style>
 </head>
-<body class="py-6 px-4 md:py-10">
+<body class="py-5 px-3 sm:px-6 text-slate-700">
 
-    <!-- Toast Notification (แทน alert) -->
-    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 transform -translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-gray-900/90 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium">
-            <span id="toast-icon">✨</span>
-            <span id="toast-message">บันทึกเรียบร้อยแล้ว!</span>
-        </div>
+  <div class="max-w-5xl mx-auto">
+    <!-- หัวข้อด้านบน -->
+    <div class="text-center mb-5">
+      <h1 class="text-xl sm:text-2xl font-bold text-pink-600 flex items-center justify-center gap-2">
+        <span>🌸</span> ระบบสร้างใบสรุปยอดชำระเงิน <span>✨</span>
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        กรอกข้อมูลและเลือกราคา ระบบคำนวณยอดและเวลาเรียลไทม์อัตโนมัติ
+      </p>
     </div>
 
-    <div class="max-w-5xl mx-auto">
-        <!-- หัวข้อด้านบน -->
-        <div class="text-center mb-6 md:mb-8">
-            <h1 class="receipt-font text-2xl md:text-3xl font-bold text-[#d92678] flex items-center justify-center gap-2">
-                <span>🌸</span> ระบบสร้างใบสรุปยอดชำระเงิน <span>✨</span>
-            </h1>
-            <p class="text-gray-500 text-sm mt-1">กรอกชื่อลูกค้า รหัสสินค้า เลือกราคา แล้วกดบันทึกรูปภาพส่งลูกค้าได้เลย</p>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- ฝั่งซ้าย: ฟอร์มกรอกข้อมูล -->
+      <div class="lg:col-span-6 bg-white/95 backdrop-blur rounded-3xl p-4 sm:p-6 shadow-lg border border-pink-100">
+        <div class="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-pink-600 flex items-center gap-2">
+            <span>📝</span> กรอกข้อมูลบิลลูกค้า
+          </h2>
+          <button
+            type="button"
+            onclick="resetBill()"
+            class="text-xs font-semibold bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 px-3 py-1.5 rounded-xl border border-rose-200 transition"
+          >
+            🔄 เริ่มบิลใหม่
+          </button>
         </div>
 
-        <!-- โครงสร้างหลัก: ซ้ายฟอร์มกรอกข้อมูล / ขวาตัวอย่างใบเสร็จ -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- 1. ข้อมูลลูกค้าและเวลาเรียลไทม์ -->
+        <div class="space-y-3.5 mb-5">
+          <div>
+            <label class="block text-sm font-semibold text-slate-600 mb-1">
+              ชื่อลูกค้า <span class="text-xs font-normal text-slate-400">(ระบบเติมคำว่า "คุณ" ให้อัตโนมัติ)</span>
+            </label>
+            <input
+              type="text"
+              id="input-customer"
+              placeholder="พิมพ์ชื่อลูกค้า..."
+              autocomplete="off"
+              class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-pink-600 font-semibold placeholder:font-normal placeholder:text-slate-300 text-base"
+            />
+          </div>
 
-            <!-- ฝั่งซ้าย: แผงควบคุมและกรอกข้อมูล -->
-            <div class="lg:col-span-6 bg-white/90 backdrop-blur-sm rounded-3xl p-5 md:p-7 shadow-lg border border-pink-100 space-y-5">
-                
-                <!-- ส่วนหัวแผงควบคุม + ปุ่มเริ่มบิลใหม่ -->
-                <div class="flex items-center justify-between border-b border-pink-100 pb-3.5">
-                    <h2 class="font-semibold text-gray-800 flex items-center gap-2 text-base md:text-lg">
-                        <span class="w-7 h-7 rounded-full bg-pink-100 text-[#d92678] flex items-center justify-center text-sm font-bold">1</span>
-                        ข้อมูลลูกค้า &amp; วันเวลา
-                    </h2>
-                    <button type="button" onclick="resetNewOrder()" class="text-xs font-medium bg-pink-50 hover:bg-pink-100 text-[#d92678] px-3 py-1.5 rounded-xl transition flex items-center gap-1 active:scale-95">
-                        <span>🧹</span> เริ่มบิลใหม่ (ล้างข้อมูล)
-                    </button>
-                </div>
-
-                <!-- กรอกชื่อลูกค้า -->
-                <div>
-                    <label for="input-customer" class="block text-sm font-medium text-gray-700 mb-1.5">ชื่อลูกค้า <span class="text-pink-500">*</span></label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-pink-400 font-medium text-sm">คุณ</span>
-                        <input type="text" id="input-customer" value="" placeholder="พิมพ์ชื่อลูกค้า..."
-                            class="w-full pl-11 pr-4 py-2.5 bg-pink-50/40 border border-pink-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white text-gray-800 font-medium transition">
-                    </div>
-                </div>
-
-                <!-- วันที่ และ เวลา -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="input-date" class="block text-xs font-medium text-gray-600 mb-1">วันที่ (พ.ศ.)</label>
-                        <input type="text" id="input-date" value=""
-                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white text-sm text-gray-700">
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label for="input-time" class="block text-xs font-medium text-gray-600">เวลา</label>
-                            <button type="button" id="btn-sync-realtime" onclick="enableRealtimeClock(true)" class="text-[11px] text-emerald-600 hover:underline font-medium flex items-center gap-1">
-                                <span id="realtime-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <span id="realtime-status-text">เวลาเดินอัตโนมัติ</span>
-                            </button>
-                        </div>
-                        <input type="text" id="input-time" value=""
-                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white text-sm text-gray-700">
-                    </div>
-                </div>
-
-                <!-- ส่วนเพิ่มรายการสินค้า -->
-                <div class="pt-2 border-t border-pink-100">
-                    <h2 class="font-semibold text-gray-800 flex items-center gap-2 text-base md:text-lg mb-3.5">
-                        <span class="w-7 h-7 rounded-full bg-pink-100 text-[#d92678] flex items-center justify-center text-sm font-bold">2</span>
-                        เพิ่มรายการสินค้า 🎀
-                    </h2>
-
-                    <div class="bg-pink-50/50 border border-pink-100 rounded-2xl p-4 space-y-3.5">
-                        <!-- รหัสสินค้า & จำนวน -->
-                        <div class="grid grid-cols-12 gap-3">
-                            <div class="col-span-7">
-                                <label for="input-code" class="block text-xs font-medium text-gray-600 mb-1">รหัสสินค้า</label>
-                                <input type="text" id="input-code" placeholder="เช่น 413" autocomplete="off"
-                                    class="w-full px-3.5 py-2.5 bg-white border border-pink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-gray-800 font-semibold text-base">
-                            </div>
-                            <div class="col-span-5">
-                                <label class="block text-xs font-medium text-gray-600 mb-1">จำนวน (ชิ้น)</label>
-                                <div class="flex items-center bg-white border border-pink-200 rounded-xl overflow-hidden h-[46px]">
-                                    <button type="button" onclick="changeFormQty(-1)" class="w-10 h-full flex items-center justify-center text-pink-600 hover:bg-pink-50 font-bold text-lg active:bg-pink-100">-</button>
-                                    <input type="number" id="input-qty" value="1" min="1" class="w-full text-center font-semibold text-gray-800 focus:outline-none text-base">
-                                    <button type="button" onclick="changeFormQty(1)" class="w-10 h-full flex items-center justify-center text-pink-600 hover:bg-pink-50 font-bold text-lg active:bg-pink-100">+</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- เลือกราคา 49 และ 59 บาท -->
-                        <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1.5">เลือกราคาต่อชิ้น</label>
-                            <div class="grid grid-cols-2 gap-3">
-                                <button type="button" id="btn-price-49" onclick="selectPrice(49)"
-                                    class="py-2.5 px-4 rounded-xl border-2 font-bold text-base transition flex items-center justify-center gap-2 bg-white border-pink-200 text-gray-600 hover:border-pink-300">
-                                    <span class="w-4 h-4 rounded-full border border-current flex items-center justify-center text-[10px]" id="dot-49"></span>
-                                    <span>49.00 ฿</span>
-                                </button>
-                                <button type="button" id="btn-price-59" onclick="selectPrice(59)"
-                                    class="py-2.5 px-4 rounded-xl border-2 font-bold text-base transition flex items-center justify-center gap-2 bg-[#d92678] border-[#d92678] text-white shadow-md shadow-pink-200">
-                                    <span class="w-4 h-4 rounded-full bg-white text-[#d92678] flex items-center justify-center text-[10px] font-bold" id="dot-59">✓</span>
-                                    <span>59.00 ฿</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- ปุ่มเพิ่มรายการ -->
-                        <button type="button" onclick="addItem()"
-                            class="w-full py-3 bg-gradient-to-r from-[#ec4899] to-[#d92678] hover:from-[#db2777] hover:to-[#be185d] text-white font-semibold rounded-xl shadow-md shadow-pink-200/80 transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm md:text-base">
-                            <span>➕</span> เพิ่มรายการลงบิล
-                        </button>
-                    </div>
-                </div>
-
-                <!-- รายการที่เพิ่มแล้ว (สำหรับแก้ไข/ลบ) -->
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-gray-600">รายการในบิลปัจจุบัน (<span id="item-count-badge">0</span> รายการ)</span>
-                        <button type="button" onclick="clearItemsOnly()" class="text-xs text-rose-500 hover:underline">ลบรายการทั้งหมด</button>
-                    </div>
-                    <div id="editor-items-list" class="max-h-52 overflow-y-auto space-y-2 pr-1">
-                        <!-- แสดงรายการผ่าน JS -->
-                    </div>
-                </div>
-
-                <!-- ปุ่มบันทึกรูปภาพ & คัดลอกรูปภาพ -->
-                <div class="pt-3 border-t border-pink-100 space-y-2.5">
-                    <button type="button" id="btn-save-image" onclick="saveReceiptImage()"
-                        class="w-full py-3.5 px-5 bg-gradient-to-r from-[#d92678] via-[#e11d48] to-[#9333ea] hover:opacity-95 text-white font-bold rounded-2xl shadow-lg shadow-pink-300/60 transition transform active:scale-[0.98] flex items-center justify-center gap-2.5 text-base">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        <span>บันทึกรูปภาพส่งลูกค้า</span>
-                    </button>
-
-                    <button type="button" id="btn-copy-image" onclick="copyReceiptImage()"
-                        class="w-full py-2.5 px-4 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold rounded-2xl transition flex items-center justify-center gap-2 text-sm active:scale-[0.99]">
-                        <span>📋</span> คัดลอกรูปภาพ (วางส่งในแชทได้เลย)
-                    </button>
-                </div>
-
+          <!-- แถบสถานะเวลาเรียลไทม์ -->
+          <div class="bg-pink-50/70 border border-pink-100 rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span id="clock-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 realtime-dot"></span>
+                เวลาเดินอัตโนมัติ (เรียลไทม์)
+              </span>
+              <button
+                type="button"
+                onclick="resumeRealtimeClock()"
+                class="text-xs font-semibold text-pink-600 hover:text-pink-700 underline underline-offset-2"
+              >
+                ซิงค์เวลาปัจจุบัน 🕒
+              </button>
             </div>
 
-            <!-- ฝั่งขวา: พรีวิวการ์ดใบสรุปยอดชำระเงิน (ส่วนที่จะถูกเซฟเป็นรูปภาพ) -->
-            <div class="lg:col-span-6 flex flex-col items-center">
-                <div class="text-xs font-medium text-gray-500 mb-3 bg-white/80 px-3.5 py-1 rounded-full border border-pink-100 shadow-sm">
-                    👀 ตัวอย่างรูปภาพที่จะส่งให้ลูกค้า
-                </div>
-
-                <!-- ตัวการ์ดใบเสร็จ -->
-                <div id="receipt-card" class="receipt-font select-none">
-                    <!-- แถบไล่สีพาสเทลด้านบน -->
-                    <div class="receipt-top-bar"></div>
-
-                    <div class="px-6 pt-6 pb-7 sm:px-7">
-                        <!-- ส่วนหัวใบเสร็จ -->
-                        <div class="text-center">
-                            <div class="text-[28px] leading-none mb-1.5 flex items-center justify-center gap-1.5">
-                                <span>🌸</span>
-                                <span>✨</span>
-                            </div>
-                            <h2 class="text-[25px] sm:text-[27px] font-bold text-[#d92678] tracking-tight">
-                                ใบสรุปยอดชำระเงิน
-                            </h2>
-                            <p class="text-[15px] font-medium text-[#6b7280] mt-0.5 flex items-center justify-center gap-1">
-                                <span>ขอบพระคุณที่อุดหนุนค่า</span>
-                                <span>💖</span>
-                            </p>
-                        </div>
-
-                        <!-- เส้นประคั่น -->
-                        <div class="dashed-divider my-4"></div>
-
-                        <!-- กล่องข้อมูลลูกค้า -->
-                        <div class="customer-box px-5 py-4 space-y-2.5 text-[15px]">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[#374151] font-semibold">คุณลูกค้า:</span>
-                                <span id="preview-customer" class="text-[#d92678] font-bold text-right break-all">-</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[#374151] font-semibold">วันที่:</span>
-                                <span id="preview-date" class="text-[#374151] font-bold text-right">-</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[#374151] font-semibold">เวลา:</span>
-                                <span id="preview-time" class="text-[#374151] font-bold text-right">-</span>
-                            </div>
-                        </div>
-
-                        <!-- ตารางรายการสินค้า -->
-                        <div class="mt-6">
-                            <!-- หัวตาราง -->
-                            <div class="grid grid-cols-12 text-[14px] font-bold text-[#64748b] pb-2.5 border-b border-[#f3e8ee]">
-                                <div class="col-span-5 flex items-center gap-1">
-                                    <span>รายการ</span>
-                                    <span>🎀</span>
-                                </div>
-                                <div class="col-span-3 text-center">จำนวน</div>
-                                <div class="col-span-4 text-right">ราคา</div>
-                            </div>
-
-                            <!-- รายการสินค้าแต่ละแถว -->
-                            <div id="preview-items-container" class="divide-y divide-[#f8f0f4]">
-                                <!-- แสดงผ่าน JS -->
-                            </div>
-                        </div>
-
-                        <!-- กล่องยอดรวมทั้งหมด -->
-                        <div class="total-box mt-6 px-5 py-4 flex items-center justify-between">
-                            <span class="text-[19px] sm:text-[21px] font-bold text-[#c2185b]">ยอดรวมทั้งหมด</span>
-                            <span id="preview-total" class="text-[23px] sm:text-[25px] font-bold text-[#c2185b]">0.00 ฿</span>
-                        </div>
-
-                        <!-- ข้อความปิดท้าย -->
-                        <div class="text-center mt-6 text-[13.5px] font-medium text-[#d88ca8]">
-                            ~ Have a wonderful day! 🌈 ~
-                        </div>
-                    </div>
-                </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">วันที่ (พ.ศ.)</label>
+                <input
+                  type="text"
+                  id="input-date"
+                  oninput="pauseRealtimeClock()"
+                  class="w-full px-3 py-2 rounded-xl border border-pink-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-slate-700 font-semibold text-sm"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">เวลา</label>
+                <input
+                  type="text"
+                  id="input-time"
+                  oninput="pauseRealtimeClock()"
+                  class="w-full px-3 py-2 rounded-xl border border-pink-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400 text-slate-700 font-semibold text-sm"
+                />
+              </div>
             </div>
-
+          </div>
         </div>
+
+        <!-- 2. เพิ่มรายการสินค้า -->
+        <div class="border-t border-pink-100 pt-4">
+          <h3 class="text-sm sm:text-base font-bold text-pink-600 mb-3 flex items-center gap-1.5">
+            <span>🎀</span> เพิ่มรายการสินค้า
+          </h3>
+
+          <div class="grid grid-cols-12 gap-2.5 mb-3">
+            <!-- ช่องรหัสสินค้า -->
+            <div class="col-span-8">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสสินค้า</label>
+              <input
+                type="text"
+                id="input-code"
+                placeholder="เช่น 413"
+                autocomplete="off"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-slate-800 font-semibold placeholder:font-normal placeholder:text-slate-300 text-base"
+              />
+            </div>
+
+            <!-- ช่องจำนวน -->
+            <div class="col-span-4">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวน</label>
+              <input
+                type="number"
+                id="input-qty"
+                value="1"
+                min="1"
+                inputmode="numeric"
+                class="w-full px-3 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 text-center text-slate-800 font-semibold text-base"
+              />
+            </div>
+          </div>
+
+          <!-- ปุ่มเลือกราคา 49 และ 59 -->
+          <div class="mb-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">เลือกราคาต่อชิ้น</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                id="btn-price-49"
+                onclick="selectPrice(49)"
+                class="py-3 rounded-xl font-bold text-base border-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-white text-pink-600 border-pink-200 hover:bg-pink-50 active:scale-95"
+              >
+                <span>49.00 ฿</span>
+              </button>
+              <button
+                type="button"
+                id="btn-price-59"
+                onclick="selectPrice(59)"
+                class="py-3 rounded-xl font-bold text-base border-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-pink-500 text-white border-pink-500 shadow-md shadow-pink-200 active:scale-95"
+              >
+                <span>59.00 ฿</span>
+                <span class="text-xs">✓</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ปุ่มเพิ่มรายการ -->
+          <button
+            type="button"
+            onclick="addItem()"
+            class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 hover:from-pink-600 hover:to-fuchsia-600 text-white font-bold text-base shadow-md shadow-pink-200 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>➕ เพิ่มรายการลงบิล</span>
+          </button>
+        </div>
+
+        <!-- รายการที่เพิ่มแล้ว (สำหรับแก้ไข/ลบ) -->
+        <div class="mt-4 pt-3 border-t border-pink-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500">รายการในบิล (<span id="item-count">0</span>)</span>
+            <button
+              type="button"
+              onclick="clearAllItems()"
+              class="text-xs text-rose-400 hover:text-rose-600 font-semibold"
+            >
+              ล้างรายการทั้งหมด
+            </button>
+          </div>
+          <div id="manage-items-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <!-- แสดงรายการจาก JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ฝั่งขวา: พรีวิวใบสรุปยอด + ปุ่มเซฟภาพ -->
+      <div class="lg:col-span-6 flex flex-col items-center">
+        
+        <!-- ตัวใบสรุปยอดชำระเงินที่จะถูกบันทึกเป็นรูปภาพ -->
+        <div id="receipt-card">
+          <!-- แถบไล่สีด้านบน -->
+          <div class="top-gradient-bar"></div>
+
+          <div class="px-6 sm:px-7 pt-6 pb-6">
+            <!-- ไอคอนดอกไม้และวิ้งค์ด้านบน -->
+            <div class="flex items-center justify-center gap-2 text-2xl sm:text-3xl mb-1.5 select-none">
+              <span>🌸</span>
+              <span>✨</span>
+            </div>
+
+            <!-- หัวข้อหลัก -->
+            <h2 class="text-center text-2xl sm:text-[27px] font-bold text-[#e12d78] tracking-wide">
+              ใบสรุปยอดชำระเงิน
+            </h2>
+
+            <!-- คำขอบคุณ -->
+            <p class="text-center text-sm sm:text-[15px] text-slate-500 mt-1 pb-4 dashed-divider flex items-center justify-center gap-1.5">
+              <span>ขอบพระคุณที่อุดหนุนค่า</span>
+              <span>💖</span>
+            </p>
+
+            <!-- กล่องข้อมูลลูกค้า วันที่ เวลา -->
+            <div class="customer-info-box px-4 sm:px-5 py-4 mt-5 space-y-2.5 text-sm sm:text-[15px]">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-slate-600 font-medium shrink-0">คุณลูกค้า:</span>
+                <span id="preview-customer" class="text-[#e12d78] font-bold text-base sm:text-[17px] text-right break-all">
+                  -
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600 font-medium">วันที่:</span>
+                <span id="preview-date" class="text-slate-800 font-bold"></span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600 font-medium">เวลา:</span>
+                <span id="preview-time" class="text-slate-800 font-bold"></span>
+              </div>
+            </div>
+
+            <!-- หัวตารางรายการ -->
+            <div class="grid grid-cols-12 items-center mt-6 pb-2.5 border-b border-slate-100 text-xs sm:text-[13px] font-bold text-slate-500">
+              <div class="col-span-5 flex items-center gap-1">
+                <span>รายการ</span>
+                <span class="text-sm">🎀</span>
+              </div>
+              <div class="col-span-3 text-center">จำนวน</div>
+              <div class="col-span-4 text-right">ราคา</div>
+            </div>
+
+            <!-- รายการสินค้าบนใบเสร็จ -->
+            <div id="receipt-items-container" class="divide-y divide-slate-100 min-h-[48px]">
+              <!-- แสดงรายการจาก JS -->
+            </div>
+
+            <!-- กล่องยอดรวมทั้งหมด -->
+            <div class="total-summary-box px-5 py-4 mt-6 flex items-center justify-between">
+              <span class="text-[#e12d78] font-bold text-lg sm:text-[19px]">
+                ยอดรวมทั้งหมด
+              </span>
+              <span id="preview-total" class="text-[#e12d78] font-bold text-2xl sm:text-[26px]">
+                0.00 ฿
+              </span>
+            </div>
+
+            <!-- ข้อความปิดท้าย -->
+            <div class="text-center mt-5 text-xs sm:text-[13px] text-slate-400 flex items-center justify-center gap-1.5">
+              <span>~ Have a wonderful day!</span>
+              <span>🌈</span>
+              <span>~</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ปุ่มบันทึกภาพสำหรับมือถือและคอมพิวเตอร์ -->
+        <div class="w-full max-w-[440px] mt-5 space-y-2.5">
+          <button
+            type="button"
+            id="btn-save-image"
+            onclick="handleSaveOrShareImage()"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#e12d78] to-pink-500 hover:from-pink-700 hover:to-pink-600 text-white font-bold text-base shadow-lg shadow-pink-200 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>📸 บันทึกรูปภาพ / แชร์ส่งลูกค้า</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openImagePreviewModal()"
+            class="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-pink-50 active:scale-[0.99] text-pink-600 font-semibold text-sm border border-pink-200 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span>🖼️ เปิดภาพเต็มจอ (สำหรับกดค้างบันทึกลงมือถือ)</span>
+          </button>
+        </div>
+
+        <!-- ข้อความแจ้งเตือนสถานะ -->
+        <div id="toast-msg" class="mt-3 text-sm font-semibold text-emerald-600 opacity-0 transition-opacity duration-300 text-center">
+          ✅ เรียบร้อย!
+        </div>
+      </div>
     </div>
+  </div>
 
-    <script>
-        // สถานะเริ่มต้น (หน้าว่างทั้งหมด พร้อมกรอกข้อมูลใหม่ทันที)
-        let selectedPrice = 59;
-        let items = [];
-        let isRealtimeClock = true;
-        let clockInterval = null;
+  <!-- Modal แสดงรูปภาพสำหรับโทรศัพท์มือถือ (กดค้างที่รูปเพื่อบันทึกลงอัลบั้มได้ทันที) -->
+  <div id="image-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-pink-100 flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-pink-100">
+        <h3 class="font-bold text-pink-600 text-base flex items-center gap-1.5">
+          <span>📲</span> บันทึกรูปภาพลงโทรศัพท์
+        </h3>
+        <button
+          type="button"
+          onclick="closeImageModal()"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center"
+        >
+          ✕
+        </button>
+      </div>
 
-        // อ้างอิง DOM Elements
-        const inputCustomer = document.getElementById('input-customer');
-        const inputDate = document.getElementById('input-date');
-        const inputTime = document.getElementById('input-time');
-        const inputCode = document.getElementById('input-code');
-        const inputQty = document.getElementById('input-qty');
-        const btnSyncRealtime = document.getElementById('btn-sync-realtime');
-        const realtimeDot = document.getElementById('realtime-dot');
-        const realtimeStatusText = document.getElementById('realtime-status-text');
+      <div class="bg-pink-50 text-pink-700 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl mt-3 text-center">
+        👆 แตะค้างที่รูปด้านล่าง แล้วเลือก <span class="underline">"บันทึกรูปภาพ"</span> หรือ <span class="underline">"แชร์"</span>
+      </div>
 
-        const previewCustomer = document.getElementById('preview-customer');
-        const previewDate = document.getElementById('preview-date');
-        const previewTime = document.getElementById('preview-time');
-        const previewItemsContainer = document.getElementById('preview-items-container');
-        const previewTotal = document.getElementById('preview-total');
-        const editorItemsList = document.getElementById('editor-items-list');
-        const itemCountBadge = document.getElementById('item-count-badge');
+      <div class="my-3 overflow-y-auto flex-1 flex justify-center items-start bg-slate-50 rounded-2xl p-2 border border-slate-100">
+        <img id="generated-receipt-img" src="" alt="ใบสรุปยอดชำระเงิน" class="w-full h-auto rounded-2xl shadow-md" />
+      </div>
 
-        // แสดง Toast แจ้งเตือน
-        function showToast(message, icon = '✨') {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = message;
-            document.getElementById('toast-icon').textContent = icon;
-            
-            toast.classList.remove('-translate-y-24', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button
+          type="button"
+          onclick="shareFromModal()"
+          class="py-2.5 px-3 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-sm flex items-center justify-center gap-1.5"
+        >
+          <span>📤 แชร์ส่งไลน์</span>
+        </button>
+        <a
+          id="modal-download-link"
+          href="#"
+          download="receipt.png"
+          class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5 text-center"
+        >
+          <span>💾 ดาวน์โหลดไฟล์</span>
+        </a>
+      </div>
+    </div>
+  </div>
 
-            clearTimeout(window.toastTimer);
-            window.toastTimer = setTimeout(() => {
-                toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('-translate-y-24', 'opacity-0');
-            }, 2800);
-        }
+  <script>
+    // สถานะข้อมูลเริ่มต้น (ว่างทั้งหมดเพื่อให้กรอกได้ทันที)
+    let selectedPrice = 59;
+    let items = [];
+    let isRealtimeClock = true;
+    let clockInterval = null;
+    let currentGeneratedBlob = null;
+    let currentFileName = 'receipt.png';
 
-        // อัปเดตตัวแสดงสถานะนาฬิกาเรียลไทม์
-        function updateClockStatusUI() {
-            if (isRealtimeClock) {
-                btnSyncRealtime.className = 'text-[11px] text-emerald-600 font-medium flex items-center gap-1 cursor-default';
-                realtimeDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                realtimeStatusText.textContent = 'เวลาเดินอัตโนมัติ (เรียลไทม์)';
-            } else {
-                btnSyncRealtime.className = 'text-[11px] text-[#d92678] hover:underline font-medium flex items-center gap-1 cursor-pointer';
-                realtimeDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                realtimeStatusText.textContent = 'ซิงค์เวลาเรียลไทม์ 🕒';
-            }
-        }
+    const inputCustomer = document.getElementById('input-customer');
+    const inputDate = document.getElementById('input-date');
+    const inputTime = document.getElementById('input-time');
+    const inputCode = document.getElementById('input-code');
+    const inputQty = document.getElementById('input-qty');
 
-        // ตั้งค่าวันที่ (พ.ศ.) และเวลาปัจจุบัน
-        function setCurrentDateTime(notify = false) {
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, '0');
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const thaiYear = now.getFullYear() + 543;
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
+    const previewCustomer = document.getElementById('preview-customer');
+    const previewDate = document.getElementById('preview-date');
+    const previewTime = document.getElementById('preview-time');
+    const previewTotal = document.getElementById('preview-total');
+    const receiptItemsContainer = document.getElementById('receipt-items-container');
+    const manageItemsList = document.getElementById('manage-items-list');
+    const itemCountEl = document.getElementById('item-count');
+    const clockStatusBadge = document.getElementById('clock-status-badge');
 
-            const dateStr = `${day}/${month}/${thaiYear}`;
-            const timeStr = `${hours}:${minutes} น.`;
+    // ฟังก์ชันอัปเดตวันและเวลาปัจจุบัน (พ.ศ.) แบบเรียลไทม์
+    function updateClockTick() {
+      if (!isRealtimeClock) return;
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const yearBE = now.getFullYear() + 543;
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
 
-            if (inputDate.value !== dateStr) inputDate.value = dateStr;
-            if (inputTime.value !== timeStr) inputTime.value = timeStr;
-            
-            updateCustomerInfoPreview();
+      const dateStr = `${day}/${month}/${yearBE}`;
+      const timeStr = `${hours}:${minutes} น.`;
 
-            if (notify) {
-                showToast('ซิงค์วันที่และเวลาเรียลไทม์แล้ว', '🕒');
-            }
-        }
+      if (inputDate.value !== dateStr) inputDate.value = dateStr;
+      if (inputTime.value !== timeStr) inputTime.value = timeStr;
+      previewDate.textContent = dateStr;
+      previewTime.textContent = timeStr;
+    }
 
-        // เปิดโหมดนาฬิกาเดินอัตโนมัติแบบเรียลไทม์ทุก 1 วินาที
-        function enableRealtimeClock(notify = false) {
-            isRealtimeClock = true;
-            updateClockStatusUI();
-            setCurrentDateTime(notify);
+    function startRealtimeClock() {
+      updateClockTick();
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(updateClockTick, 1000);
+    }
 
-            if (clockInterval) clearInterval(clockInterval);
-            clockInterval = setInterval(() => {
-                if (isRealtimeClock) {
-                    setCurrentDateTime(false);
-                }
-            }, 1000);
-        }
+    function pauseRealtimeClock() {
+      isRealtimeClock = false;
+      clockStatusBadge.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span class="text-amber-600">กำหนดเวลาเอง (หยุดเดินอัตโนมัติ)</span>
+      `;
+      syncCustomerAndTime();
+    }
 
-        // หยุดเดินเวลาอัตโนมัติชั่วคราวเมื่อผู้ใช้แก้ไขเอง
-        function pauseRealtimeClock() {
-            if (isRealtimeClock) {
-                isRealtimeClock = false;
-                updateClockStatusUI();
-            }
-        }
+    function resumeRealtimeClock() {
+      isRealtimeClock = true;
+      clockStatusBadge.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-emerald-500 realtime-dot"></span>
+        <span>เวลาเดินอัตโนมัติ (เรียลไทม์)</span>
+      `;
+      updateClockTick();
+      showToast('🕒 ซิงค์เวลาเรียลไทม์เรียบร้อย');
+    }
 
-        // เริ่มบิลใหม่ (ล้างข้อมูลตัวอย่างและกลับมาเดินเวลาเรียลไทม์)
-        function resetNewOrder() {
-            inputCustomer.value = '';
-            items = [];
-            inputCode.value = '';
-            inputQty.value = 1;
-            enableRealtimeClock(false);
-            renderAll();
-            inputCustomer.focus();
-            showToast('เริ่มบิลใหม่เรียบร้อย พร้อมกรอกข้อมูลลูกค้า!', '🌸');
-        }
+    // อัปเดตชื่อลูกค้า วันที่ เวลา บนใบเสร็จ
+    function syncCustomerAndTime() {
+      const rawName = inputCustomer.value.trim();
+      if (!rawName) {
+        previewCustomer.textContent = '-';
+      } else if (rawName.startsWith('คุณ')) {
+        previewCustomer.textContent = rawName;
+      } else {
+        previewCustomer.textContent = `คุณ ${rawName}`;
+      }
+      previewDate.textContent = inputDate.value;
+      previewTime.textContent = inputTime.value;
+    }
 
-        // ลบเฉพาะรายการสินค้าทั้งหมด
-        function clearItemsOnly() {
-            items = [];
-            renderAll();
-            showToast('ลบรายการสินค้าทั้งหมดแล้ว', '🗑️');
-        }
+    inputCustomer.addEventListener('input', syncCustomerAndTime);
+    inputDate.addEventListener('input', syncCustomerAndTime);
+    inputTime.addEventListener('input', syncCustomerAndTime);
 
-        // เลือกราคา 49 หรือ 59 บาท
-        function selectPrice(price) {
-            selectedPrice = price;
-            const btn49 = document.getElementById('btn-price-49');
-            const btn59 = document.getElementById('btn-price-59');
-            const dot49 = document.getElementById('dot-49');
-            const dot59 = document.getElementById('dot-59');
+    // กด Enter ในช่องรหัสสินค้าหรือจำนวนเพื่อเพิ่มรายการทันที
+    inputCode.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addItem();
+      }
+    });
+    inputQty.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addItem();
+      }
+    });
 
-            const activeClass = ['bg-[#d92678]', 'border-[#d92678]', 'text-white', 'shadow-md', 'shadow-pink-200'];
-            const inactiveClass = ['bg-white', 'border-pink-200', 'text-gray-600', 'hover:border-pink-300'];
+    // เลือกราคา 49 หรือ 59
+    function selectPrice(price) {
+      selectedPrice = price;
+      const btn49 = document.getElementById('btn-price-49');
+      const btn59 = document.getElementById('btn-price-59');
 
-            if (price === 49) {
-                btn49.classList.remove(...inactiveClass);
-                btn49.classList.add(...activeClass);
-                dot49.className = 'w-4 h-4 rounded-full bg-white text-[#d92678] flex items-center justify-center text-[10px] font-bold';
-                dot49.textContent = '✓';
+      if (price === 49) {
+        btn49.className = 'py-3 rounded-xl font-bold text-base border-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-pink-500 text-white border-pink-500 shadow-md shadow-pink-200 active:scale-95';
+        btn49.innerHTML = '<span>49.00 ฿</span><span class="text-xs">✓</span>';
 
-                btn59.classList.remove(...activeClass);
-                btn59.classList.add(...inactiveClass);
-                dot59.className = 'w-4 h-4 rounded-full border border-current flex items-center justify-center text-[10px]';
-                dot59.textContent = '';
-            } else {
-                btn59.classList.remove(...inactiveClass);
-                btn59.classList.add(...activeClass);
-                dot59.className = 'w-4 h-4 rounded-full bg-white text-[#d92678] flex items-center justify-center text-[10px] font-bold';
-                dot59.textContent = '✓';
+        btn59.className = 'py-3 rounded-xl font-bold text-base border-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-white text-pink-600 border-pink-200 hover:bg-pink-50 active:scale-95';
+        btn59.innerHTML = '<span>59.00 ฿</span>';
+      } else {
+        btn59.className = 'py-3 rounded-xl font-bold text-base border-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-pink-500 text-white border-pink-500 shadow-md shadow-pink-200 active:scale-95';
+        btn59.innerHTML = '<span>59.00 ฿</span><span class="text-xs">✓</span>';
 
-                btn49.classList.remove(...activeClass);
-                btn49.classList.add(...inactiveClass);
-                dot49.className = 'w-4 h-4 rounded-full border border-current flex items-center justify-center text-[10px]';
-                dot49.textContent = '';
-            }
-        }
+        btn49.className = 'py-3 rounded-xl font-bold text-base border-2 transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-white text-pink-600 border-pink-200 hover:bg-pink-50 active:scale-95';
+        btn49.innerHTML = '<span>49.00 ฿</span>';
+      }
+    }
 
-        // ปรับจำนวนในฟอร์ม
-        function changeFormQty(delta) {
-            let current = parseInt(inputQty.value) || 1;
-            current = Math.max(1, current + delta);
-            inputQty.value = current;
-        }
+    // เพิ่มรายการสินค้า
+    function addItem() {
+      const code = inputCode.value.trim();
+      const qty = parseInt(inputQty.value, 10) || 1;
 
-        // เพิ่มรายการสินค้า
-        function addItem() {
-            const code = inputCode.value.trim();
-            const qty = Math.max(1, parseInt(inputQty.value) || 1);
+      if (!code) {
+        inputCode.focus();
+        showToast('⚠️ กรุณากรอกรหัสสินค้าก่อนเพิ่มรายการ', true);
+        return;
+      }
 
-            if (!code) {
-                showToast('กรุณากรอกรหัสสินค้าก่อนน้า 💕', '⚠️');
-                inputCode.focus();
-                return;
-            }
+      items.push({
+        id: Date.now() + Math.random(),
+        code: code,
+        qty: qty > 0 ? qty : 1,
+        price: selectedPrice
+      });
 
-            items.push({
-                id: Date.now() + Math.random(),
-                code: code,
-                qty: qty,
-                unitPrice: selectedPrice
-            });
+      inputCode.value = '';
+      inputQty.value = 1;
+      inputCode.focus();
+      renderItems();
+    }
 
-            // รีเซ็ตช่องรหัสสินค้าและจำนวนเพื่อเตรียมกรอกชิ้นถัดไป
-            inputCode.value = '';
-            inputQty.value = 1;
-            inputCode.focus();
+    // ลบรายการเดียว
+    function removeItem(id) {
+      items = items.filter(item => item.id !== id);
+      renderItems();
+    }
 
-            renderAll();
-            showToast(`เพิ่มรหัส ${code} (${selectedPrice} ฿) แล้ว`, '🎀');
-        }
+    // ล้างรายการทั้งหมด
+    function clearAllItems() {
+      items = [];
+      renderItems();
+    }
 
-        // ปรับจำนวนของรายการที่มีอยู่แล้ว
-        function updateItemQty(id, delta) {
-            const index = items.findIndex(item => item.id === id);
-            if (index === -1) return;
+    // เริ่มบิลใหม่ (ล้างชื่อลูกค้า + รายการทั้งหมด + รีเซ็ตเวลาเรียลไทม์)
+    function resetBill() {
+      inputCustomer.value = '';
+      inputCode.value = '';
+      inputQty.value = 1;
+      items = [];
+      resumeRealtimeClock();
+      syncCustomerAndTime();
+      renderItems();
+      inputCustomer.focus();
+      showToast('✨ เริ่มบิลใหม่เรียบร้อย');
+    }
 
-            const newQty = items[index].qty + delta;
-            if (newQty <= 0) {
-                items.splice(index, 1);
-            } else {
-                items[index].qty = newQty;
-            }
-            renderAll();
-        }
+    // แสดงผลรายการทั้งหมดทั้งในฟอร์มและบนใบเสร็จ
+    function renderItems() {
+      itemCountEl.textContent = items.length;
 
-        // ลบรายการสินค้าทีละแถว
-        function removeItem(id) {
-            items = items.filter(item => item.id !== id);
-            renderAll();
-        }
+      if (items.length === 0) {
+        receiptItemsContainer.innerHTML = `
+          <div class="empty-placeholder py-5 text-center text-xs text-slate-300">
+            ยังไม่มีรายการสินค้า
+          </div>
+        `;
+        manageItemsList.innerHTML = `
+          <div class="text-center text-xs text-slate-400 py-2">
+            กรอกรหัสสินค้าด้านบนแล้วกดเพิ่มรายการ
+          </div>
+        `;
+        previewTotal.textContent = '0.00 ฿';
+        return;
+      }
 
-        // อัปเดตข้อมูลลูกค้า วันที่ เวลา บนพรีวิว
-        function updateCustomerInfoPreview() {
-            const name = inputCustomer.value.trim();
-            previewCustomer.textContent = name ? (name.startsWith('คุณ') ? name : `คุณ ${name}`) : '-';
-            previewDate.textContent = inputDate.value.trim() || '-';
-            previewTime.textContent = inputTime.value.trim() || '-';
-        }
+      let totalAmount = 0;
 
-        // ฟอร์แมตตัวเลขเงินทศนิยม 2 ตำแหน่ง
-        function formatBaht(amount) {
-            return amount.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }) + ' ฿';
-        }
+      // 1. วาดลงใบเสร็จ
+      receiptItemsContainer.innerHTML = items.map(item => {
+        const lineTotal = item.qty * item.price;
+        totalAmount += lineTotal;
+        return `
+          <div class="grid grid-cols-12 items-center py-3 text-sm sm:text-[15px]">
+            <div class="col-span-5 font-semibold text-slate-700">${escapeHtml(item.code)}</div>
+            <div class="col-span-3 text-center font-semibold text-slate-700">${item.qty}</div>
+            <div class="col-span-4 text-right font-bold text-[#e12d78]">${lineTotal.toFixed(2)} ฿</div>
+          </div>
+        `;
+      }).join('');
 
-        // วาดรายการสินค้าทั้งในฝั่งแก้ไขและฝั่งใบเสร็จพรีวิว
-        function renderAll() {
-            updateCustomerInfoPreview();
-            itemCountBadge.textContent = items.length;
+      // 2. วาดลงรายการจัดการด้านซ้าย
+      manageItemsList.innerHTML = items.map((item, idx) => {
+        const lineTotal = item.qty * item.price;
+        return `
+          <div class="flex items-center justify-between bg-pink-50/70 px-3 py-2 rounded-xl border border-pink-100 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 font-semibold">${idx + 1}.</span>
+              <span class="font-bold text-slate-700">รหัส ${escapeHtml(item.code)}</span>
+              <span class="text-slate-500">x${item.qty}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-bold text-pink-600">${lineTotal.toFixed(2)} ฿</span>
+              <button
+                type="button"
+                onclick="removeItem(${item.id})"
+                class="text-rose-400 hover:text-rose-600 font-bold px-1.5 py-0.5 rounded hover:bg-rose-100 transition cursor-pointer"
+                title="ลบรายการ"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
 
-            // 1. วาดรายการฝั่งตัวแก้ไข (ซ้าย)
-            if (items.length === 0) {
-                editorItemsList.innerHTML = `
-                    <div class="text-center py-5 text-xs text-gray-400 bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
-                        ยังไม่มีรายการสินค้า กรอกรหัสและกด "เพิ่มรายการลงบิล" ด้านบนได้เลย
-                    </div>
-                `;
-            } else {
-                editorItemsList.innerHTML = items.map(item => {
-                    const rowTotal = item.qty * item.unitPrice;
-                    return `
-                        <div class="flex items-center justify-between bg-white border border-pink-100 rounded-xl px-3 py-2 shadow-sm">
-                            <div class="flex items-center gap-2.5">
-                                <span class="font-bold text-gray-800 text-sm bg-pink-50 text-[#d92678] px-2.5 py-0.5 rounded-lg border border-pink-100">${escapeHtml(item.code)}</span>
-                                <span class="text-xs text-gray-500">@ ${item.unitPrice} ฿</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <div class="flex items-center bg-gray-50 rounded-lg border border-gray-200">
-                                    <button type="button" onclick="updateItemQty(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-pink-600 font-bold text-xs">-</button>
-                                    <span class="px-2 text-xs font-semibold text-gray-800">${item.qty}</span>
-                                    <button type="button" onclick="updateItemQty(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center text-gray-600 hover:text-pink-600 font-bold text-xs">+</button>
-                                </div>
-                                <span class="text-xs font-bold text-[#d92678] w-16 text-right">${formatBaht(rowTotal)}</span>
-                                <button type="button" onclick="removeItem(${item.id})" class="text-gray-400 hover:text-rose-500 p-1 transition" title="ลบรายการ">
-                                    🗑️
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
+      previewTotal.textContent = `${totalAmount.toFixed(2)} ฿`;
+    }
 
-            // 2. วาดรายการฝั่งพรีวิวใบเสร็จ (ขวา)
-            let grandTotal = 0;
-            if (items.length === 0) {
-                previewItemsContainer.innerHTML = `
-                    <div id="empty-preview-placeholder" class="py-8 text-center text-sm text-gray-400">
-                        - ยังไม่มีรายการสินค้า -
-                    </div>
-                `;
-            } else {
-                previewItemsContainer.innerHTML = items.map(item => {
-                    const rowTotal = item.qty * item.unitPrice;
-                    grandTotal += rowTotal;
-                    return `
-                        <div class="grid grid-cols-12 items-center py-3 text-[15.5px] item-row-border">
-                            <div class="col-span-5 font-bold text-[#334155] break-words pr-1">${escapeHtml(item.code)}</div>
-                            <div class="col-span-3 text-center font-bold text-[#334155]">${item.qty}</div>
-                            <div class="col-span-4 text-right font-bold text-[#d92678]">${formatBaht(rowTotal)}</div>
-                        </div>
-                    `;
-                }).join('');
-            }
+    // สร้าง Canvas ของใบเสร็จ
+    async function renderReceiptToCanvas() {
+      const receiptEl = document.getElementById('receipt-card');
+      const emptyPlaceholder = receiptEl.querySelector('.empty-placeholder');
+      if (emptyPlaceholder) emptyPlaceholder.style.visibility = 'hidden';
 
-            // อัปเดตยอดรวมทั้งหมด
-            previewTotal.textContent = formatBaht(grandTotal);
-        }
+      await document.fonts.ready;
 
-        // ป้องกัน XSS เมื่อกรอกข้อความ
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+      const canvas = await html2canvas(receiptEl, {
+        scale: 3,
+        backgroundColor: null,
+        useCORS: true,
+        logging: false
+      });
 
-        // ฟังก์ชันสร้าง Canvas จากการ์ดใบเสร็จ
-        async function generateReceiptCanvas() {
-            const card = document.getElementById('receipt-card');
-            const emptyPlaceholder = document.getElementById('empty-preview-placeholder');
-            
-            // ซ่อนข้อความ "ยังไม่มีรายการสินค้า" ชั่วคราวตอนบันทึกรูปภาพเพื่อให้บิลสะอาดตา
-            if (emptyPlaceholder) emptyPlaceholder.style.visibility = 'hidden';
+      if (emptyPlaceholder) emptyPlaceholder.style.visibility = 'visible';
 
+      const customerName = inputCustomer.value.trim().replace(/[^a-zA-Z0-9ก-๙_-]/g, '') || 'customer';
+      currentFileName = `ใบสรุปยอด_${customerName}.png`;
+
+      return canvas;
+    }
+
+    // ตรวจสอบว่าเป็นอุปกรณ์มือถือหรือไม่
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    }
+
+    // ปุ่มหลัก: บันทึกภาพ / แชร์ส่งลูกค้า (รองรับทั้งมือถือและคอมพิวเตอร์)
+    async function handleSaveOrShareImage() {
+      const btn = document.getElementById('btn-save-image');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span>⏳ กำลังสร้างรูปภาพ...</span>';
+      btn.disabled = true;
+
+      try {
+        const canvas = await renderReceiptToCanvas();
+        const dataUrl = canvas.toDataURL('image/png');
+
+        canvas.toBlob(async (blob) => {
+          currentGeneratedBlob = blob;
+          const file = new File([blob], currentFileName, { type: 'image/png' });
+
+          // บนมือถือ: ใช้ Web Share API เพื่อให้กด "บันทึกรูปภาพ (Save Image)" ลงอัลบั้ม หรือส่งเข้า LINE ได้ทันที
+          if (isMobileDevice() && navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
-                await document.fonts.ready;
-                return await html2canvas(card, {
-                    scale: 3, // ความละเอียดสูง คมชัดเวลาส่งใน LINE / IG / Messenger
-                    backgroundColor: null,
-                    useCORS: true,
-                    logging: false
-                });
-            } finally {
-                if (emptyPlaceholder) emptyPlaceholder.style.visibility = 'visible';
+              await navigator.share({
+                files: [file],
+                title: 'ใบสรุปยอดชำระเงิน'
+              });
+              showToast('✅ เปิดเมนูบันทึก/แชร์รูปภาพแล้ว!');
+              return;
+            } catch (shareErr) {
+              // หากผู้ใช้กดยกเลิกหรือเบราว์เซอร์ในแอป (เช่น LINE) บล็อกการแชร์ ให้เปิด Modal รูปภาพแทน
+              if (shareErr.name !== 'AbortError') {
+                showModalWithImage(dataUrl);
+              }
+              return;
             }
-        }
+          }
 
-        // คัดลอกรูปภาพลง Clipboard (สำหรับวางในแชททันที)
-        async function copyReceiptImage() {
-            const btn = document.getElementById('btn-copy-image');
-            const originalHTML = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<span>⏳ กำลังคัดลอกรูปภาพ...</span>`;
+          // บนคอมพิวเตอร์ หรือเบราว์เซอร์มือถือที่ไม่รองรับ Web Share
+          if (isMobileDevice()) {
+            // มือถือที่ไม่รองรับ Web Share เปิดรูปเต็มจอให้กดค้างบันทึกได้ชัวร์ที่สุด
+            showModalWithImage(dataUrl);
+          } else {
+            // คอมพิวเตอร์ดาวน์โหลดไฟล์ PNG ทันที
+            const link = document.createElement('a');
+            link.download = currentFileName;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('✅ บันทึกรูปภาพเรียบร้อยแล้ว!');
+          }
+        }, 'image/png');
 
-            try {
-                const canvas = await generateReceiptCanvas();
-                canvas.toBlob(async (blob) => {
-                    try {
-                        if (navigator.clipboard && window.ClipboardItem) {
-                            await navigator.clipboard.write([
-                                new ClipboardItem({ 'image/png': blob })
-                            ]);
-                            showToast('คัดลอกรูปภาพแล้ว! กดวาง (Paste) ในแชทลูกค้าได้เลย 📋', '✨');
-                        } else {
-                            // กรณีเบราว์เซอร์ไม่รองรับการคัดลอกรูปภาพ ให้ดาวน์โหลดแทน
-                            await saveReceiptImage();
-                        }
-                    } catch (clipErr) {
-                        // Fallback กรณีติดสิทธิ์ iframe ให้บันทึกรูปแทนอัตโนมัติ
-                        await saveReceiptImage();
-                    } finally {
-                        btn.disabled = false;
-                        btn.innerHTML = originalHTML;
-                    }
-                }, 'image/png');
-            } catch (err) {
-                console.error(err);
-                btn.disabled = false;
-                btn.innerHTML = originalHTML;
-                showToast('ไม่สามารถคัดลอกได้ กรุณากดปุ่มบันทึกรูปภาพแทน', '⚠️');
-            }
-        }
+      } catch (err) {
+        console.error(err);
+        showToast('❌ เกิดข้อผิดพลาดในการสร้างรูปภาพ', true);
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
 
-        // Event Listeners สำหรับการพิมพ์แบบ Real-time
-        inputCustomer.addEventListener('input', updateCustomerInfoPreview);
-        inputDate.addEventListener('input', () => {
-            pauseRealtimeClock();
-            updateCustomerInfoPreview();
-        });
-        inputTime.addEventListener('input', () => {
-            pauseRealtimeClock();
-            updateCustomerInfoPreview();
-        });
+    // เปิด Modal แสดงรูปภาพเต็มจอ
+    async function openImagePreviewModal() {
+      showToast('⏳ กำลังเตรียมรูปภาพ...');
+      try {
+        const canvas = await renderReceiptToCanvas();
+        const dataUrl = canvas.toDataURL('image/png');
+        canvas.toBlob((blob) => {
+          currentGeneratedBlob = blob;
+        }, 'image/png');
+        showModalWithImage(dataUrl);
+      } catch (err) {
+        showToast('❌ ไม่สามารถสร้างรูปภาพได้', true);
+      }
+    }
 
-        // กด Enter ในช่องรหัสสินค้าหรือจำนวนเพื่อเพิ่มรายการทันที
-        inputCode.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                addItem();
-            }
-        });
-        inputQty.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                addItem();
-            }
-        });
+    function showModalWithImage(dataUrl) {
+      const modal = document.getElementById('image-modal');
+      const img = document.getElementById('generated-receipt-img');
+      const dlLink = document.getElementById('modal-download-link');
 
-        // เริ่มต้นแสดงผลเมื่อโหลดหน้าเว็บ
-        window.addEventListener('DOMContentLoaded', () => {
-            enableRealtimeClock(false);
-            renderAll();
-            inputCustomer.focus();
-        });
-    </script>
+      img.src = dataUrl;
+      dlLink.href = dataUrl;
+      dlLink.download = currentFileName;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeImageModal() {
+      document.getElementById('image-modal').classList.add('hidden');
+    }
+
+    async function shareFromModal() {
+      if (!currentGeneratedBlob) return;
+      const file = new File([currentGeneratedBlob], currentFileName, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'ใบสรุปยอดชำระเงิน'
+          });
+        } catch (e) {}
+      } else {
+        showToast('👆 กรุณาแตะค้างที่รูปภาพด้านบนเพื่อบันทึกหรือแชร์ครับ', true);
+      }
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast-msg');
+      toast.textContent = message;
+      toast.className = `mt-3 text-sm font-semibold transition-opacity duration-300 text-center ${isError ? 'text-rose-500' : 'text-emerald-600'} opacity-100`;
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 3000);
+    }
+
+    function escapeHtml(text) {
+      const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+      return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+    startRealtimeClock();
+    syncCustomerAndTime();
+    renderItems();
+  </script>
 </body>
 </html>
