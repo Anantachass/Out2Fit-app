@@ -132,7 +132,7 @@
                     <label for="input-customer" class="block text-sm font-medium text-gray-700 mb-1.5">ชื่อลูกค้า <span class="text-pink-500">*</span></label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-pink-400 font-medium text-sm">คุณ</span>
-                        <input type="text" id="input-customer" value="sudashopping63" placeholder="พิมพ์ชื่อลูกค้า เช่น sudashopping63"
+                        <input type="text" id="input-customer" value="" placeholder="พิมพ์ชื่อลูกค้า..."
                             class="w-full pl-11 pr-4 py-2.5 bg-pink-50/40 border border-pink-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white text-gray-800 font-medium transition">
                     </div>
                 </div>
@@ -141,17 +141,18 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="input-date" class="block text-xs font-medium text-gray-600 mb-1">วันที่ (พ.ศ.)</label>
-                        <input type="text" id="input-date" value="11/10/2569"
+                        <input type="text" id="input-date" value=""
                             class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white text-sm text-gray-700">
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="input-time" class="block text-xs font-medium text-gray-600">เวลา</label>
-                            <button type="button" onclick="setCurrentDateTime(true)" class="text-[11px] text-[#d92678] hover:underline font-medium">
-                                ใช้เวลาปัจจุบัน 🕒
+                            <button type="button" id="btn-sync-realtime" onclick="enableRealtimeClock(true)" class="text-[11px] text-emerald-600 hover:underline font-medium flex items-center gap-1">
+                                <span id="realtime-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="realtime-status-text">เวลาเดินอัตโนมัติ</span>
                             </button>
                         </div>
-                        <input type="text" id="input-time" value="23:55 น."
+                        <input type="text" id="input-time" value=""
                             class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white text-sm text-gray-700">
                     </div>
                 </div>
@@ -209,7 +210,7 @@
                 <!-- รายการที่เพิ่มแล้ว (สำหรับแก้ไข/ลบ) -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-gray-600">รายการในบิลปัจจุบัน (<span id="item-count-badge">5</span> รายการ)</span>
+                        <span class="text-xs font-semibold text-gray-600">รายการในบิลปัจจุบัน (<span id="item-count-badge">0</span> รายการ)</span>
                         <button type="button" onclick="clearItemsOnly()" class="text-xs text-rose-500 hover:underline">ลบรายการทั้งหมด</button>
                     </div>
                     <div id="editor-items-list" class="max-h-52 overflow-y-auto space-y-2 pr-1">
@@ -269,15 +270,15 @@
                         <div class="customer-box px-5 py-4 space-y-2.5 text-[15px]">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[#374151] font-semibold">คุณลูกค้า:</span>
-                                <span id="preview-customer" class="text-[#d92678] font-bold text-right break-all">คุณ sudashopping63</span>
+                                <span id="preview-customer" class="text-[#d92678] font-bold text-right break-all">-</span>
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[#374151] font-semibold">วันที่:</span>
-                                <span id="preview-date" class="text-[#374151] font-bold text-right">11/10/2569</span>
+                                <span id="preview-date" class="text-[#374151] font-bold text-right">-</span>
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[#374151] font-semibold">เวลา:</span>
-                                <span id="preview-time" class="text-[#374151] font-bold text-right">23:55 น.</span>
+                                <span id="preview-time" class="text-[#374151] font-bold text-right">-</span>
                             </div>
                         </div>
 
@@ -302,7 +303,7 @@
                         <!-- กล่องยอดรวมทั้งหมด -->
                         <div class="total-box mt-6 px-5 py-4 flex items-center justify-between">
                             <span class="text-[19px] sm:text-[21px] font-bold text-[#c2185b]">ยอดรวมทั้งหมด</span>
-                            <span id="preview-total" class="text-[23px] sm:text-[25px] font-bold text-[#c2185b]">295.00 ฿</span>
+                            <span id="preview-total" class="text-[23px] sm:text-[25px] font-bold text-[#c2185b]">0.00 ฿</span>
                         </div>
 
                         <!-- ข้อความปิดท้าย -->
@@ -317,15 +318,11 @@
     </div>
 
     <script>
-        // สถานะเริ่มต้น (ใส่ข้อมูลตัวอย่างเหมือนภาพต้นฉบับเพื่อให้เห็นหน้าตาทันที)
+        // สถานะเริ่มต้น (หน้าว่างทั้งหมด พร้อมกรอกข้อมูลใหม่ทันที)
         let selectedPrice = 59;
-        let items = [
-            { id: 1, code: '413', qty: 1, unitPrice: 59 },
-            { id: 2, code: '634', qty: 1, unitPrice: 59 },
-            { id: 3, code: '322', qty: 1, unitPrice: 59 },
-            { id: 4, code: '407', qty: 1, unitPrice: 59 },
-            { id: 5, code: '613', qty: 1, unitPrice: 59 }
-        ];
+        let items = [];
+        let isRealtimeClock = true;
+        let clockInterval = null;
 
         // อ้างอิง DOM Elements
         const inputCustomer = document.getElementById('input-customer');
@@ -333,6 +330,9 @@
         const inputTime = document.getElementById('input-time');
         const inputCode = document.getElementById('input-code');
         const inputQty = document.getElementById('input-qty');
+        const btnSyncRealtime = document.getElementById('btn-sync-realtime');
+        const realtimeDot = document.getElementById('realtime-dot');
+        const realtimeStatusText = document.getElementById('realtime-status-text');
 
         const previewCustomer = document.getElementById('preview-customer');
         const previewDate = document.getElementById('preview-date');
@@ -358,6 +358,19 @@
             }, 2800);
         }
 
+        // อัปเดตตัวแสดงสถานะนาฬิกาเรียลไทม์
+        function updateClockStatusUI() {
+            if (isRealtimeClock) {
+                btnSyncRealtime.className = 'text-[11px] text-emerald-600 font-medium flex items-center gap-1 cursor-default';
+                realtimeDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                realtimeStatusText.textContent = 'เวลาเดินอัตโนมัติ (เรียลไทม์)';
+            } else {
+                btnSyncRealtime.className = 'text-[11px] text-[#d92678] hover:underline font-medium flex items-center gap-1 cursor-pointer';
+                realtimeDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                realtimeStatusText.textContent = 'ซิงค์เวลาเรียลไทม์ 🕒';
+            }
+        }
+
         // ตั้งค่าวันที่ (พ.ศ.) และเวลาปัจจุบัน
         function setCurrentDateTime(notify = false) {
             const now = new Date();
@@ -367,22 +380,48 @@
             const hours = String(now.getHours()).padStart(2, '0');
             const minutes = String(now.getMinutes()).padStart(2, '0');
 
-            inputDate.value = `${day}/${month}/${thaiYear}`;
-            inputTime.value = `${hours}:${minutes} น.`;
+            const dateStr = `${day}/${month}/${thaiYear}`;
+            const timeStr = `${hours}:${minutes} น.`;
+
+            if (inputDate.value !== dateStr) inputDate.value = dateStr;
+            if (inputTime.value !== timeStr) inputTime.value = timeStr;
+            
             updateCustomerInfoPreview();
 
             if (notify) {
-                showToast('อัปเดตวันที่และเวลาปัจจุบันแล้ว', '🕒');
+                showToast('ซิงค์วันที่และเวลาเรียลไทม์แล้ว', '🕒');
             }
         }
 
-        // เริ่มบิลใหม่ (ล้างข้อมูลตัวอย่างและตั้งเวลาปัจจุบัน)
+        // เปิดโหมดนาฬิกาเดินอัตโนมัติแบบเรียลไทม์ทุก 1 วินาที
+        function enableRealtimeClock(notify = false) {
+            isRealtimeClock = true;
+            updateClockStatusUI();
+            setCurrentDateTime(notify);
+
+            if (clockInterval) clearInterval(clockInterval);
+            clockInterval = setInterval(() => {
+                if (isRealtimeClock) {
+                    setCurrentDateTime(false);
+                }
+            }, 1000);
+        }
+
+        // หยุดเดินเวลาอัตโนมัติชั่วคราวเมื่อผู้ใช้แก้ไขเอง
+        function pauseRealtimeClock() {
+            if (isRealtimeClock) {
+                isRealtimeClock = false;
+                updateClockStatusUI();
+            }
+        }
+
+        // เริ่มบิลใหม่ (ล้างข้อมูลตัวอย่างและกลับมาเดินเวลาเรียลไทม์)
         function resetNewOrder() {
             inputCustomer.value = '';
             items = [];
             inputCode.value = '';
             inputQty.value = 1;
-            setCurrentDateTime(false);
+            enableRealtimeClock(false);
             renderAll();
             inputCustomer.focus();
             showToast('เริ่มบิลใหม่เรียบร้อย พร้อมกรอกข้อมูลลูกค้า!', '🌸');
@@ -486,7 +525,7 @@
         // อัปเดตข้อมูลลูกค้า วันที่ เวลา บนพรีวิว
         function updateCustomerInfoPreview() {
             const name = inputCustomer.value.trim();
-            previewCustomer.textContent = name ? `คุณ ${name}` : 'คุณลูกค้า';
+            previewCustomer.textContent = name ? (name.startsWith('คุณ') ? name : `คุณ ${name}`) : '-';
             previewDate.textContent = inputDate.value.trim() || '-';
             previewTime.textContent = inputTime.value.trim() || '-';
         }
@@ -540,7 +579,7 @@
             let grandTotal = 0;
             if (items.length === 0) {
                 previewItemsContainer.innerHTML = `
-                    <div class="py-8 text-center text-sm text-gray-400">
+                    <div id="empty-preview-placeholder" class="py-8 text-center text-sm text-gray-400">
                         - ยังไม่มีรายการสินค้า -
                     </div>
                 `;
@@ -572,38 +611,21 @@
         // ฟังก์ชันสร้าง Canvas จากการ์ดใบเสร็จ
         async function generateReceiptCanvas() {
             const card = document.getElementById('receipt-card');
-            // รอให้ฟอนต์โหลดสมบูรณ์ก่อนจับภาพ
-            await document.fonts.ready;
-            return await html2canvas(card, {
-                scale: 3, // ความละเอียดสูง คมชัดเวลาส่งใน LINE / IG / Messenger
-                backgroundColor: null,
-                useCORS: true,
-                logging: false
-            });
-        }
-
-        // บันทึกรูปภาพเป็นไฟล์ PNG
-        async function saveReceiptImage() {
-            const btn = document.getElementById('btn-save-image');
-            const originalHTML = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<span>⏳ กำลังสร้างรูปภาพ...</span>`;
+            const emptyPlaceholder = document.getElementById('empty-preview-placeholder');
+            
+            // ซ่อนข้อความ "ยังไม่มีรายการสินค้า" ชั่วคราวตอนบันทึกรูปภาพเพื่อให้บิลสะอาดตา
+            if (emptyPlaceholder) emptyPlaceholder.style.visibility = 'hidden';
 
             try {
-                const canvas = await generateReceiptCanvas();
-                const link = document.createElement('a');
-                const cleanName = (inputCustomer.value.trim() || 'customer').replace(/[^a-zA-Z0-9ก-๙_-]/g, '_');
-                link.download = `ใบสรุปยอด_${cleanName}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-
-                showToast('บันทึกรูปภาพเรียบร้อย พร้อมส่งให้ลูกค้าแล้ว! 💖', '✅');
-            } catch (err) {
-                console.error(err);
-                showToast('เกิดข้อผิดพลาดในการสร้างรูปภาพ กรุณาลองใหม่', '❌');
+                await document.fonts.ready;
+                return await html2canvas(card, {
+                    scale: 3, // ความละเอียดสูง คมชัดเวลาส่งใน LINE / IG / Messenger
+                    backgroundColor: null,
+                    useCORS: true,
+                    logging: false
+                });
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = originalHTML;
+                if (emptyPlaceholder) emptyPlaceholder.style.visibility = 'visible';
             }
         }
 
@@ -645,8 +667,14 @@
 
         // Event Listeners สำหรับการพิมพ์แบบ Real-time
         inputCustomer.addEventListener('input', updateCustomerInfoPreview);
-        inputDate.addEventListener('input', updateCustomerInfoPreview);
-        inputTime.addEventListener('input', updateCustomerInfoPreview);
+        inputDate.addEventListener('input', () => {
+            pauseRealtimeClock();
+            updateCustomerInfoPreview();
+        });
+        inputTime.addEventListener('input', () => {
+            pauseRealtimeClock();
+            updateCustomerInfoPreview();
+        });
 
         // กด Enter ในช่องรหัสสินค้าหรือจำนวนเพื่อเพิ่มรายการทันที
         inputCode.addEventListener('keydown', (e) => {
@@ -664,7 +692,9 @@
 
         // เริ่มต้นแสดงผลเมื่อโหลดหน้าเว็บ
         window.addEventListener('DOMContentLoaded', () => {
+            enableRealtimeClock(false);
             renderAll();
+            inputCustomer.focus();
         });
     </script>
 </body>
